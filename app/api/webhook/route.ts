@@ -39,9 +39,10 @@ export async function POST(req: NextRequest) {
 // Deterministic-ish color from the owner's name so the same person's
 // towns look consistent without needing a color picker in the UI.
 function colorForOwner(name: string) {
+  // Palette tuned for the dark atlas — distinct owners, readable on #1B2536 land.
   const palette = [
-    "#D9622B", "#3F6B4E", "#A5342A", "#2E5C8A",
-    "#8A5A2E", "#5C3E8A", "#2E8A7D", "#8A2E5C",
+    "#C9A24B", "#3FC6C0", "#6B8F71", "#D4784A",
+    "#5B7FA6", "#A67C52", "#8B6BB0", "#C45C6A",
   ];
   let hash = 0;
   for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;

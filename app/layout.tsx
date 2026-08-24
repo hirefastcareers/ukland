@@ -1,14 +1,33 @@
 import type { Metadata } from "next";
+import { Space_Grotesk, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
+const display = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-display",
+  weight: ["400", "500", "600", "700"],
+});
+
+const body = IBM_Plex_Sans({
+  subsets: ["latin"],
+  variable: "--font-body",
+  weight: ["400", "500", "600"],
+});
+
+const mono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  weight: ["400", "500"],
+});
+
 export const metadata: Metadata = {
-  title: "UKLAND — every town is for sale",
+  title: "UKLAND — the world is a live property market",
   description:
-    "Bid on a UK town. Your name on the deed — until someone pays more for it. 380 districts. No refunds.",
+    "Explore the map. Discover countries, UK districts, cities and towns. See their value. Claim them.",
   openGraph: {
-    title: "UKLAND — every town is for sale",
+    title: "UKLAND — the world is a live property market",
     description:
-      "Bid on a UK town. Your name on the deed — until someone pays more for it.",
+      "Explore the map. Discover locations, see who owns them, and claim your place.",
     type: "website",
   },
 };
@@ -19,8 +38,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="font-body">{children}</body>
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`}>
+      <body className="font-body antialiased">{children}</body>
     </html>
   );
 }

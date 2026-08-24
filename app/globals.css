@@ -1,39 +1,89 @@
-@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-html, body {
+:root {
+  --ocean: #0a0e17;
+  --land: #1b2536;
+  --land-hover: #26334a;
+  --gold: #c9a24b;
+  --cyan: #3fc6c0;
+  --ink: #edeff3;
+  --muted: #8b94a7;
+  --panel: #111826;
+  --panel-border: #243146;
+}
+
+html,
+body {
   height: 100%;
-  background-color: #F1ECDC;
-  color: #1C2B33;
+  margin: 0;
+  background-color: var(--ocean);
+  color: var(--ink);
+  overflow: hidden;
 }
 
-/* faint grid, like an OS map's kilometre squares */
-.survey-grid {
-  background-image:
-    linear-gradient(#C9C0A4 1px, transparent 1px),
-    linear-gradient(90deg, #C9C0A4 1px, transparent 1px);
-  background-size: 40px 40px;
-  background-position: -1px -1px;
+/* Subtle atlas grain over the map chrome (not the GL canvas) */
+.atlas-grain::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-.maplibregl-popup-content {
-  background: #F1ECDC !important;
-  border: 2px solid #1C2B33 !important;
-  border-radius: 0 !important;
-  box-shadow: 4px 4px 0 rgba(28,43,51,0.25) !important;
-  padding: 0 !important;
-  font-family: 'IBM Plex Sans', sans-serif;
-}
-
-.maplibregl-popup-tip {
+.maplibregl-ctrl-attrib,
+.maplibregl-ctrl-logo {
   display: none !important;
 }
 
-.maplibregl-popup-close-button {
-  color: #1C2B33 !important;
-  font-size: 20px !important;
-  padding: 4px 8px !important;
+.maplibregl-canvas {
+  outline: none;
+}
+
+/* Focus rings for a11y */
+:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Mobile bottom sheet drag affordance */
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--panel-border);
+  margin: 0 auto 12px;
+}
+
+.ticker-track {
+  display: inline-block;
+  animation: ukland-ticker 48s linear infinite;
+}
+
+@keyframes ukland-ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
 }
