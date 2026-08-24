@@ -2,13 +2,14 @@
  * Computes rank-tiered starting prices for all three claimable layers —
  * UK districts, world countries, and major world cities — and writes:
  *   - public/data/{towns,countries,cities}.geojson, each with
- *     `price_pence`, `population`, `tier` added to every feature
+ *     `price_pence`, a metric field (population or gdp), and `tier`
+ *     added to every feature
  *   - lib/town-prices.json, a flat {code: price_pence} lookup covering
  *     ALL THREE layers by their globally-unique code prefix (uk:, co:,
  *     ci:) — this is what /api/checkout reads server-side so a price
  *     can never be spoofed from the browser.
  *
- * Why rank-tiered, not a smooth curve on raw population: population is
+ * Why rank-tiered, not a smooth curve on raw population/GDP: both are
  * heavily skewed within every one of these three sets (a handful of
  * huge outliers, then a long tail of similar-sized smaller ones). A
  * smooth curve crushes most of the map toward the floor price no
@@ -18,9 +19,18 @@
  * choose directly via each tier's `share`, not something you discover
  * by accident.
  *
+ * Why countries are priced by GDP, not population: an earlier version
+ * used population and it put Brazil (213M people) a full tier above
+ * Australia (27M) despite Australia's economy being nearly as large
+ * ($1.7T vs $2.2T). Nobody buying a country here cares about
+ * headcount — they're buying wealth/prestige/recognition, and GDP
+ * tracks that far better. Population is still the right metric for
+ * the UK district and city layers, where a bigger town or city really
+ * is a bigger prize in a way that isn't about wealth.
+ *
  * INPUTS (see the per-layer LAYERS config below for exact paths):
- *   - data/population-uk.csv       code,name,population  (LAD codes)
- *   - data/population-countries.csv  code,name,population (ISO3 codes)
+ *   - data/population-uk.csv   code,name,population  (LAD codes)
+ *   - data/gdp-countries.csv   code,name,gdp          (ISO3 codes)
  *   - cities already carry population directly in cities.geojson, no
  *     separate CSV needed for that layer.
  *
@@ -30,11 +40,12 @@ const fs = require("fs");
 const path = require("path");
 
 // ---- Tune these per layer -------------------------------------------
-// Each layer gets its own tier ladder because the three populations
-// are on totally different scales (UK district ~2k-1.1m, country
-// ~1k-1.4bn, major city ~50k-37m) and you may want a different feel
-// for each — e.g. countries could have a much higher ceiling than UK
-// districts since "buy France" is a bigger flex than "buy a borough".
+// Each layer gets its own tier ladder because the three metrics are on
+// totally different scales (UK district population ~2k-1.1m, country
+// GDP ~$60m-$27tn, major city population ~50k-37m) and you may want a
+// different feel for each — e.g. countries could have a much higher
+// ceiling than UK districts since "buy France" is a bigger flex than
+// "buy a borough".
 const LAYERS = {
   uk_district: {
     prefix: "uk",
@@ -51,7 +62,8 @@ const LAYERS = {
   country: {
     prefix: "co",
     geojsonPath: "public/data/countries.geojson",
-    csvPath: "data/population-countries.csv",
+    csvPath: "data/gdp-countries.csv",
+    metricColumn: "gdp", // wealth/prestige, not headcount — see note above LAYERS
     tiers: [
       { name: "micro", share: 0.40, minPence: 500, maxPence: 2_500 }, // £5-£25
       { name: "small", share: 0.30, minPence: 5_000, maxPence: 25_000 }, // £50-£250
@@ -106,34 +118,46 @@ function priceLayer(layerKey, config) {
   }
   const geojson = JSON.parse(fs.readFileSync(geojsonPath, "utf8"));
 
-  // Population source: either a CSV to join, or already embedded in
-  // the geojson (cities layer carries `population` directly).
-  let popByFeatureIndex = geojson.features.map((f) => f.properties.population || null);
+  // Metric source: either a CSV to join, or already embedded in the
+  // geojson (cities layer carries `population` directly).
+  let metricByFeatureIndex = geojson.features.map((f) => f.properties.population || null);
   if (config.csvPath) {
     const csvPath = path.join(root, config.csvPath);
+    const metricCol = config.metricColumn || "population";
     if (!fs.existsSync(csvPath)) {
-      console.log(`  [skip] ${csvPath} not found — run with a population CSV for this layer to price it`);
-      return {};
+      console.log(`  [skip] ${csvPath} not found — keeping this layer's existing prices unchanged`);
+      // Don't recompute — but don't drop this layer from the lookup
+      // either, or a re-run before the CSV exists silently wipes its
+      // prices out of lib/town-prices.json. Carry forward whatever
+      // price_pence is already baked into the geojson.
+      const existing = {};
+      geojson.features.forEach((f) => {
+        if (f.properties.price_pence !== undefined) {
+          existing[`${config.prefix}:${f.properties.code}`] = f.properties.price_pence;
+        }
+      });
+      return existing;
     }
-    const popRows = parseCsv(fs.readFileSync(csvPath, "utf8"));
-    const popByCode = {};
-    popRows.forEach((r) => {
-      const pop = Number(r.population);
-      if (r.code && !Number.isNaN(pop) && pop > 0) popByCode[r.code] = pop;
+    const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
+    const byCode = {};
+    rows.forEach((r) => {
+      const val = Number(r[metricCol]);
+      if (r.code && !Number.isNaN(val) && val > 0) byCode[r.code] = val;
     });
-    popByFeatureIndex = geojson.features.map((f) => popByCode[f.properties.code] || null);
+    metricByFeatureIndex = geojson.features.map((f) => byCode[f.properties.code] || null);
   }
 
   const ranked = geojson.features
-    .map((f, i) => ({ feature: f, pop: popByFeatureIndex[i] }))
-    .filter((r) => r.pop)
-    .sort((a, b) => a.pop - b.pop);
+    .map((f, i) => ({ feature: f, metric: metricByFeatureIndex[i] }))
+    .filter((r) => r.metric)
+    .sort((a, b) => a.metric - b.metric);
 
   console.log(`  Matched population for ${ranked.length} / ${geojson.features.length} features`);
 
   const tierBounds = buildTierBounds(config.tiers, ranked.length);
   const floorPrice = tierBounds[0].minPence;
   const priceByGlobalCode = {};
+  const metricPropName = config.metricColumn || "population";
 
   ranked.forEach((entry, rank) => {
     const tier =
@@ -143,11 +167,12 @@ function priceLayer(layerKey, config) {
     const price = Math.round(tier.minPence + posInTier * (tier.maxPence - tier.minPence));
     entry.feature.properties.price_pence = price;
     entry.feature.properties.tier = tier.name;
+    entry.feature.properties[metricPropName] = entry.metric;
     const globalCode = `${config.prefix}:${entry.feature.properties.code}`;
     priceByGlobalCode[globalCode] = price;
   });
 
-  // Unmatched features (no population data) default to the cheapest tier.
+  // Unmatched features (no data) default to the cheapest tier.
   geojson.features.forEach((f) => {
     if (f.properties.price_pence === undefined) {
       f.properties.price_pence = floorPrice;
