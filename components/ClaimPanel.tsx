@@ -6,7 +6,8 @@ type Props = {
   code: string;
   layer: "country" | "uk_district" | "city";
   name: string;
-  country: string;
+  country: string; // layer label, e.g. "Country" / "UK District" / "City"
+  trivia: string | null; // e.g. "GDP: $3.03T" or "Population: 68,265,209"
   currentOwner: string | null;
   askingPricePence: number;
   onClose: () => void;
@@ -17,6 +18,7 @@ export default function ClaimPanel({
   layer,
   name,
   country,
+  trivia,
   currentOwner,
   askingPricePence,
   onClose,
@@ -65,7 +67,8 @@ export default function ClaimPanel({
         <div>
           <div className="font-display text-2xl leading-tight">{name}</div>
           <div className="font-mono text-xs text-ink/60">
-            {country} · LAD {code}
+            {country}
+            {trivia ? ` · ${trivia}` : ""}
           </div>
         </div>
 
@@ -108,7 +111,7 @@ export default function ClaimPanel({
             disabled={loading}
             className="w-full bg-survey text-paper font-display text-lg py-2 border-2 border-ink hover:brightness-110 disabled:opacity-50"
           >
-            {loading ? "Drafting…" : currentOwner ? "Seize this town" : "Claim this town"}
+            {loading ? "Drafting…" : currentOwner ? "Seize this" : "Claim this"}
           </button>
         </div>
       </div>

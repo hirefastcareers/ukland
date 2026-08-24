@@ -17,6 +17,7 @@ type Selected = {
   layer: Layer;
   name: string;
   basePrice: number;
+  trivia: string | null; // e.g. "GDP: $3.03T" or "Population: 68,265,209"
 };
 
 type Props = {
@@ -177,12 +178,19 @@ export default function WorldMap({ claims }: Props) {
       });
 
       function selectFeature(f: MapGeoJSONFeature, layer: Layer, prefix: string) {
-        const p = f.properties as { code: string; name: string; price_pence: number };
+        const p = f.properties as {
+          code: string;
+          name: string;
+          price_pence: number;
+          gdp?: number;
+          population?: number;
+        };
         setSelected({
           code: `${prefix}:${p.code}`,
           layer,
           name: p.name,
           basePrice: p.price_pence,
+          trivia: layer === "country" ? formatTrivia("GDP", p.gdp) : formatTrivia("Population", p.population),
         });
       }
 
@@ -215,6 +223,7 @@ export default function WorldMap({ claims }: Props) {
           layer={selected.layer}
           name={selected.name}
           country={layerLabel(selected.layer)}
+          trivia={selected.trivia}
           currentOwner={activeClaim?.owner_name ?? null}
           askingPricePence={askingPrice}
           onClose={() => setSelected(null)}
@@ -228,6 +237,16 @@ function layerLabel(layer: Layer) {
   if (layer === "country") return "Country";
   if (layer === "uk_district") return "UK District";
   return "City";
+}
+
+function formatTrivia(label: string, value?: number): string | null {
+  if (!value) return null;
+  if (label === "GDP") {
+    if (value >= 1_000_000_000_000) return `GDP: $${(value / 1_000_000_000_000).toFixed(2)}T`;
+    if (value >= 1_000_000_000) return `GDP: $${(value / 1_000_000_000).toFixed(1)}B`;
+    return `GDP: $${(value / 1_000_000).toFixed(0)}M`;
+  }
+  return `Population: ${value.toLocaleString()}`;
 }
 
 function repaintClaims(map: MLMap, claims: Record<string, Claim>) {
