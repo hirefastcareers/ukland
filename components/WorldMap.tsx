@@ -206,24 +206,25 @@ export default function WorldMap({
     mapRef.current = map;
 
     map.on("load", () => {
-      map.addSource("countries", {
-        type: "geojson",
-        data: "/data/countries.geojson",
-        promoteId: "code",
-      });
-      map.addSource("uk", {
-        type: "geojson",
-        data: "/data/towns.geojson",
-        promoteId: "code",
-      });
-      map.addSource("cities", {
-        type: "geojson",
-        data: "/data/cities.geojson",
-        promoteId: "code",
-      });
+      try {
+        map.addSource("countries", {
+          type: "geojson",
+          data: "/data/countries.geojson",
+          promoteId: "code",
+        });
+        map.addSource("uk", {
+          type: "geojson",
+          data: "/data/towns.geojson",
+          promoteId: "code",
+        });
+        map.addSource("cities", {
+          type: "geojson",
+          data: "/data/cities.geojson",
+          promoteId: "code",
+        });
 
-      addOceanAtmosphere(map);
-      addSubtleMeridians(map);
+        addOceanAtmosphere(map);
+        addSubtleMeridians(map);
 
       // —— Countries ——
       map.addLayer({
@@ -239,29 +240,22 @@ export default function WorldMap({
             MAP_COLORS.landHover,
             MAP_COLORS.land,
           ],
+          // MapLibre allows only ONE zoom-based interpolate/step per expression.
+          // GBR fades out as UK districts appear; other countries stay opaque.
           "fill-opacity": [
-            "case",
-            ["==", ["get", "code"], "GBR"],
-            [
-              "interpolate",
-              ["linear"],
-              ["zoom"],
-              4.8,
-              0.96,
-              5.6,
-              0.18,
-              6.4,
-              0,
-            ],
-            [
-              "interpolate",
-              ["linear"],
-              ["zoom"],
-              1,
-              0.96,
-              7,
-              0.88,
-            ],
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            1,
+            0.96,
+            4.8,
+            0.96,
+            5.6,
+            ["case", ["==", ["get", "code"], "GBR"], 0.18, 0.92],
+            6.4,
+            ["case", ["==", ["get", "code"], "GBR"], 0, 0.9],
+            7,
+            ["case", ["==", ["get", "code"], "GBR"], 0, 0.88],
           ],
         },
       });
@@ -839,6 +833,9 @@ export default function WorldMap({
             offset: [0, 0],
           }),
       });
+      } catch (err) {
+        console.error("[UKLAND] Map layer setup failed:", err);
+      }
     });
 
     function bindInteractions(m: MLMap) {
@@ -1017,7 +1014,11 @@ export default function WorldMap({
 
   return (
     <div className="relative h-full w-full">
-      <div ref={mapContainer} className="absolute inset-0" />
+      {/*
+        MapLibre CSS sets .maplibregl-map { position: relative }, which overrides
+        Tailwind `absolute inset-0` and collapses height to 0. Use explicit h/w fill.
+      */}
+      <div ref={mapContainer} className="h-full w-full" />
 
       {hover && !selected && (
         <TerritoryTooltip
@@ -1334,12 +1335,32 @@ function addSubtleMeridians(map: MLMap) {
   });
 }
 
+async function fetchGeoJSON(path: string): Promise<GeoJSON.FeatureCollection> {
+  const res = await fetch(path);
+  if (!res.ok) {
+    if (process.env.NODE_ENV === "development") {
+      console.error(`[UKLAND] Failed to load ${path}: HTTP ${res.status}`);
+    }
+    throw new Error(`Failed to load ${path}: HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
 async function buildSearchIndex(onReady: (index: SearchHit[]) => void) {
-  const [countries, towns, cities] = await Promise.all([
-    fetch("/data/countries.geojson").then((r) => r.json()),
-    fetch("/data/towns.geojson").then((r) => r.json()),
-    fetch("/data/cities.geojson").then((r) => r.json()),
-  ]);
+  let countries: GeoJSON.FeatureCollection;
+  let towns: GeoJSON.FeatureCollection;
+  let cities: GeoJSON.FeatureCollection;
+  try {
+    [countries, towns, cities] = await Promise.all([
+      fetchGeoJSON("/data/countries.geojson"),
+      fetchGeoJSON("/data/towns.geojson"),
+      fetchGeoJSON("/data/cities.geojson"),
+    ]);
+  } catch (err) {
+    console.error("[UKLAND] Search index could not load GeoJSON:", err);
+    onReady([]);
+    return;
+  }
 
   const index: SearchHit[] = [];
 
