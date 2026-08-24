@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { Claim } from "@/lib/types";
 import {
   askingPrice,
@@ -18,7 +18,13 @@ type Props = {
   mobile?: boolean;
 };
 
-export default function PropertyPanel({ territory, claim, onClose, mobile }: Props) {
+export default function PropertyPanel({
+  territory,
+  claim,
+  onClose,
+  mobile,
+}: Props) {
+  const titleId = useId();
   const [ownerName, setOwnerName] = useState("");
   const [link, setLink] = useState("");
   const [loading, setLoading] = useState(false);
@@ -41,13 +47,11 @@ export default function PropertyPanel({ territory, claim, onClose, mobile }: Pro
 
   const price = askingPrice(claim, territory.basePrice);
   const priceLabel = formatPounds(price);
-  const regionLine = [
-    territory.region,
-    territory.layer === "uk_district" ? "United Kingdom" : null,
-    territory.layer === "city" && territory.region ? null : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const typeLine = layerLabel(territory.layer);
+  const regionLine =
+    territory.layer === "uk_district"
+      ? [territory.region, "United Kingdom"].filter(Boolean).join(" · ")
+      : territory.region;
 
   async function handleClaim() {
     if (!ownerName.trim()) {
@@ -78,145 +82,202 @@ export default function PropertyPanel({ territory, claim, onClose, mobile }: Pro
   }
 
   const shell = mobile
-    ? "absolute inset-x-0 bottom-0 z-30 max-h-[70dvh] overflow-y-auto rounded-t-lg border border-b-0 border-panel-border bg-panel shadow-panel animate-slide-up"
-    : "absolute top-0 right-0 z-30 flex h-full w-[min(400px,92vw)] flex-col border-l border-panel-border bg-panel/95 shadow-panel backdrop-blur-md animate-slide-in-right";
+    ? "absolute inset-x-0 bottom-0 z-30 max-h-[75dvh] overflow-y-auto rounded-t-md border border-b-0 border-panel-border bg-panel shadow-panel animate-slide-up"
+    : "absolute top-0 right-0 z-30 flex h-full w-[min(380px,92vw)] flex-col border-l border-panel-border bg-panel/97 shadow-panel backdrop-blur-md animate-slide-in-right";
 
   return (
-    <aside className={shell} aria-label={`Property: ${territory.name}`}>
+    <aside
+      className={shell}
+      aria-labelledby={titleId}
+      role="dialog"
+      aria-modal={!mobile}
+    >
       {mobile && <div className="sheet-handle mt-3" aria-hidden />}
 
-      <div className={`flex items-start justify-between gap-3 ${mobile ? "px-4 pb-2" : "px-5 pt-5 pb-3"}`}>
+      {/* LOCATION */}
+      <header
+        className={`flex items-start justify-between gap-3 ${
+          mobile ? "px-5 pb-1" : "px-6 pt-6 pb-2"
+        }`}
+      >
         <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-[0.14em] text-cyan">
-            {layerLabel(territory.layer)}
-          </div>
-          <h2 className="mt-1 font-display text-2xl font-semibold leading-tight tracking-tight text-ink">
+          <h2
+            id={titleId}
+            className="font-display text-[1.65rem] font-semibold leading-[1.15] tracking-tight text-ink"
+          >
             {territory.name}
           </h2>
-          {(regionLine || territory.region) && (
-            <p className="mt-1 text-sm text-muted">
-              {territory.layer === "city"
-                ? territory.region
-                : regionLine || territory.region}
-            </p>
-          )}
+          <p className="mt-1.5 text-[13px] text-muted">
+            {typeLine}
+            {regionLine ? ` · ${regionLine}` : ""}
+          </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close property panel"
-          className="shrink-0 rounded-sm px-2 py-1 text-lg leading-none text-muted hover:bg-land-hover hover:text-ink"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm text-muted transition-colors hover:bg-land-hover hover:text-ink"
         >
-          ×
+          <span className="text-xl leading-none" aria-hidden>
+            ×
+          </span>
         </button>
-      </div>
+      </header>
 
-      <div className={`space-y-5 ${mobile ? "px-4 pb-6" : "flex-1 overflow-y-auto px-5 pb-6"}`}>
-        <div>
-          <div className="font-display text-3xl font-semibold text-gold">{priceLabel}</div>
-          <div className="mt-1 text-xs uppercase tracking-wider">
-            {claim ? (
-              <span className="text-muted">
-                Owned by <span className="text-ink">{claim.owner_name}</span>
-                {" · "}
-                <span className="text-gold">{priceLabel} to acquire</span>
+      <div
+        className={`space-y-6 ${
+          mobile ? "px-5 pb-8" : "flex-1 overflow-y-auto px-6 pb-8"
+        }`}
+      >
+        {/* PRICE + STATUS */}
+        <div className="border-t border-panel-border pt-5">
+          <div className="font-display text-[2.35rem] font-semibold leading-none tracking-tight text-gold">
+            {priceLabel}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-[11px] font-medium uppercase tracking-[0.1em] ${
+                claim
+                  ? "bg-gold/15 text-gold"
+                  : "bg-accent/15 text-accent"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  claim ? "bg-gold" : "bg-accent"
+                }`}
+                aria-hidden
+              />
+              {claim ? "Owned" : "Available"}
+            </span>
+            {claim && (
+              <span className="text-[13px] text-muted">
+                {priceLabel} to acquire
               </span>
-            ) : (
-              <span className="text-cyan">Available</span>
             )}
           </div>
-          {claim && (
-            <p className="mt-2 text-sm text-muted leading-relaxed">
-              Anyone can acquire this territory for 1.5× the previous purchase price.
-            </p>
-          )}
         </div>
 
-        <section>
-          <h3 className="text-[11px] uppercase tracking-[0.14em] text-muted">Market</h3>
-          <dl className="mt-2 space-y-2 border-t border-panel-border pt-2 text-sm">
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Current value</dt>
-              <dd className="font-mono text-ink">{priceLabel}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Status</dt>
-              <dd className={claim ? "text-gold" : "text-cyan"}>
-                {claim ? "Owned" : "Available"}
-              </dd>
-            </div>
-            {claim && (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Last claimed</dt>
-                <dd className="font-mono text-ink">
+        {/* OWNERSHIP */}
+        {claim ? (
+          <section>
+            <h3 className="text-[11px] uppercase tracking-[0.14em] text-muted">
+              Ownership
+            </h3>
+            <div className="mt-2.5 flex items-start gap-3">
+              <span
+                className="mt-0.5 h-8 w-8 shrink-0 rounded-sm ring-1 ring-panel-border"
+                style={{ backgroundColor: claim.color }}
+                aria-hidden
+              />
+              <div className="min-w-0">
+                <p className="text-base font-medium text-ink">
+                  {claim.owner_link ? (
+                    <a
+                      href={claim.owner_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-panel-border underline-offset-2 hover:text-gold"
+                    >
+                      {claim.owner_name}
+                    </a>
+                  ) : (
+                    claim.owner_name
+                  )}
+                </p>
+                <p className="mt-0.5 text-[13px] text-muted">
+                  Held since{" "}
                   {new Date(claim.claimed_at).toLocaleDateString("en-GB", {
                     day: "numeric",
                     month: "short",
                     year: "numeric",
                   })}
-                </dd>
+                </p>
+                <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                  Acquire for 1.5× the previous purchase price.
+                </p>
               </div>
-            )}
-          </dl>
-        </section>
-
-        <section>
-          <h3 className="text-[11px] uppercase tracking-[0.14em] text-muted">About</h3>
-          <dl className="mt-2 space-y-2 border-t border-panel-border pt-2 text-sm">
-            {formatPopulation(territory.population) && (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Population</dt>
-                <dd className="font-mono text-ink">{formatPopulation(territory.population)}</dd>
-              </div>
-            )}
-            {formatGdp(territory.gdp) && (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">GDP</dt>
-                <dd className="font-mono text-ink">{formatGdp(territory.gdp)}</dd>
-              </div>
-            )}
-            {territory.region && territory.layer !== "country" && (
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">
-                  {territory.layer === "uk_district" ? "Nation" : "Country"}
-                </dt>
-                <dd className="text-ink text-right">{territory.region}</dd>
-              </div>
-            )}
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted">Type</dt>
-              <dd className="text-ink">{layerLabel(territory.layer)}</dd>
             </div>
-          </dl>
-        </section>
+          </section>
+        ) : (
+          <section>
+            <h3 className="text-[11px] uppercase tracking-[0.14em] text-muted">
+              Ownership
+            </h3>
+            <p className="mt-2 text-[13px] leading-relaxed text-muted">
+              Unclaimed. Be the first owner of {territory.name}.
+            </p>
+          </section>
+        )}
 
-        <section className="space-y-2 border-t border-panel-border pt-4">
+        {/* PROPERTY INFORMATION */}
+        {(formatPopulation(territory.population) ||
+          formatGdp(territory.gdp)) && (
+          <section>
+            <h3 className="text-[11px] uppercase tracking-[0.14em] text-muted">
+              Property information
+            </h3>
+            <dl className="mt-2.5 space-y-2 text-[13px]">
+              {formatPopulation(territory.population) && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Population</dt>
+                  <dd className="text-ink">
+                    {formatPopulation(territory.population)}
+                  </dd>
+                </div>
+              )}
+              {formatGdp(territory.gdp) && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">GDP</dt>
+                  <dd className="text-ink">{formatGdp(territory.gdp)}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+        )}
+
+        {/* PRIMARY ACTION */}
+        <section className="space-y-2.5 border-t border-panel-border pt-5">
+          <label className="sr-only" htmlFor="deed-name">
+            Name on the deed
+          </label>
           <input
+            id="deed-name"
             value={ownerName}
             onChange={(e) => setOwnerName(e.target.value)}
             placeholder="Name on the deed"
             maxLength={40}
-            className="w-full rounded-sm border border-panel-border bg-ocean px-3 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-cyan focus:outline-none"
+            autoComplete="name"
+            className="w-full border border-panel-border bg-ocean px-3.5 py-3 text-sm text-ink placeholder:text-muted/55 transition-colors focus:border-gold focus:outline-none"
           />
+          <label className="sr-only" htmlFor="deed-link">
+            Optional link
+          </label>
           <input
+            id="deed-link"
             value={link}
             onChange={(e) => setLink(e.target.value)}
             placeholder="Link (optional)"
             maxLength={200}
-            className="w-full rounded-sm border border-panel-border bg-ocean px-3 py-2.5 text-sm text-ink placeholder:text-muted/60 focus:border-cyan focus:outline-none"
+            inputMode="url"
+            className="w-full border border-panel-border bg-ocean px-3.5 py-3 text-sm text-ink placeholder:text-muted/55 transition-colors focus:border-gold/60 focus:outline-none"
           />
-          {error && <p className="text-xs text-red-400">{error}</p>}
+          {error && (
+            <p className="text-[13px] text-red-400" role="alert">
+              {error}
+            </p>
+          )}
           <button
             type="button"
             onClick={handleClaim}
             disabled={loading}
-            className="w-full rounded-sm bg-gold px-4 py-3 font-display text-base font-semibold tracking-wide text-ocean transition hover:brightness-110 disabled:opacity-50"
+            className="w-full bg-gold px-4 py-3.5 font-display text-[15px] font-semibold tracking-wide text-ocean transition hover:brightness-110 disabled:cursor-wait disabled:opacity-55"
           >
             {loading
               ? "Opening checkout…"
               : claim
-                ? `Take ${territory.name} — ${priceLabel}`
-                : `Claim ${territory.name} — ${priceLabel}`}
+                ? `Acquire ${territory.name} — ${priceLabel}`
+                : `Buy ${territory.name} — ${priceLabel}`}
           </button>
         </section>
       </div>

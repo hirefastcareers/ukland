@@ -12,30 +12,33 @@ export default function LiveTicker({ claims }: Props) {
   const items = useMemo(() => {
     return [...claims]
       .sort((a, b) => +new Date(b.claimed_at) - +new Date(a.claimed_at))
-      .slice(0, 12);
+      .slice(0, 10);
   }, [claims]);
 
   if (items.length === 0) {
     return (
-      <div className="pointer-events-none max-w-[520px] truncate rounded-sm border border-panel-border/80 bg-panel/70 px-3 py-1.5 text-xs text-muted backdrop-blur-sm">
-        No activity yet — be the first to claim something.
+      <div className="pointer-events-none max-w-[480px] truncate border border-panel-border/70 bg-panel/65 px-3 py-1.5 text-[12px] text-muted backdrop-blur-sm">
+        Be the first to own a place on the map.
       </div>
     );
   }
 
   const line = items
-    .map((c) => `${c.owner_name} claimed ${c.name} for ${formatPounds(c.price_paid)}`)
-    .join("  ·  ");
+    .map(
+      (c) =>
+        `${c.owner_name} bought ${c.name} · ${formatPounds(c.price_paid)}`
+    )
+    .join("   ·   ");
 
   return (
     <div
-      className="max-w-[min(520px,70vw)] overflow-hidden rounded-sm border border-panel-border/80 bg-panel/70 backdrop-blur-sm"
+      className="max-w-[min(480px,58vw)] overflow-hidden border border-panel-border/70 bg-panel/65 backdrop-blur-sm"
       aria-live="polite"
-      aria-label="Recent claims"
+      aria-label="Recent purchases"
     >
-      <div className="ticker-track whitespace-nowrap px-3 py-1.5 font-mono text-[11px] text-muted">
-        <span className="inline-block pr-12">{line}</span>
-        <span className="inline-block pr-12" aria-hidden>
+      <div className="ticker-track whitespace-nowrap px-3 py-1.5 text-[11px] tracking-wide text-muted">
+        <span className="inline-block pr-16">{line}</span>
+        <span className="inline-block pr-16" aria-hidden>
           {line}
         </span>
       </div>

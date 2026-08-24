@@ -3,14 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --ocean: #0a0e17;
-  --land: #1b2536;
-  --land-hover: #26334a;
+  --ocean: #0b1019;
+  --land: #1a2332;
+  --land-hover: #2a384c;
   --gold: #c9a24b;
-  --cyan: #3fc6c0;
-  --ink: #edeff3;
+  --accent: #5b9a94;
+  --cyan: #5b9a94;
+  --ink: #e8ebf0;
   --muted: #8b94a7;
-  --panel: #111826;
+  --panel: #121a26;
   --panel-border: #243146;
 }
 
@@ -23,14 +24,14 @@ body {
   overflow: hidden;
 }
 
-/* Subtle atlas grain over the map chrome (not the GL canvas) */
+/* Soft atlas grain on chrome overlays only */
 .atlas-grain::before {
   content: "";
   pointer-events: none;
   position: absolute;
   inset: 0;
   z-index: 1;
-  opacity: 0.035;
+  opacity: 0.028;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -43,9 +44,8 @@ body {
   outline: none;
 }
 
-/* Focus rings for a11y */
 :focus-visible {
-  outline: 2px solid var(--cyan);
+  outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
 
@@ -59,18 +59,17 @@ body {
   }
 }
 
-/* Mobile bottom sheet drag affordance */
 .sheet-handle {
-  width: 40px;
+  width: 36px;
   height: 4px;
   border-radius: 2px;
   background: var(--panel-border);
-  margin: 0 auto 12px;
+  margin: 0 auto 10px;
 }
 
 .ticker-track {
   display: inline-block;
-  animation: ukland-ticker 48s linear infinite;
+  animation: ukland-ticker 56s linear infinite;
 }
 
 @keyframes ukland-ticker {
@@ -86,4 +85,16 @@ body {
   .ticker-track {
     animation: none;
   }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }

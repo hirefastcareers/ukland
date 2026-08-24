@@ -11,7 +11,7 @@ type Props = {
 
 const MODES: { id: MapMode; label: string; ready: boolean }[] = [
   { id: "map", label: "Map", ready: true },
-  { id: "my_land", label: "My Land", ready: false },
+  { id: "my_land", label: "My Land", ready: true },
   { id: "market", label: "Market", ready: false },
 ];
 
@@ -22,11 +22,11 @@ export default function MapLayerSelector({
   onTogglePrices,
 }: Props) {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1.5">
       <div
         role="tablist"
-        aria-label="Map mode"
-        className="flex overflow-hidden rounded-sm border border-panel-border bg-panel/90 shadow-float backdrop-blur-md"
+        aria-label="Map view"
+        className="flex overflow-hidden border border-panel-border bg-panel/90 shadow-float backdrop-blur-md"
       >
         {MODES.map((m) => (
           <button
@@ -35,14 +35,20 @@ export default function MapLayerSelector({
             type="button"
             aria-selected={mode === m.id}
             aria-disabled={!m.ready}
-            title={m.ready ? m.label : `${m.label} — coming soon`}
-            onClick={() => m.ready && onChange(m.id)}
-            className={`px-3 py-2 text-xs font-medium uppercase tracking-wider transition-colors ${
+            title={
+              m.ready
+                ? m.label
+                : `${m.label} — coming soon`
+            }
+            onClick={() => {
+              if (m.ready) onChange(m.id);
+            }}
+            className={`min-h-[36px] px-2.5 py-2 text-[11px] font-medium uppercase tracking-[0.08em] transition-colors sm:px-3 ${
               mode === m.id
-                ? "bg-land-hover text-cyan"
+                ? "bg-land-hover text-gold"
                 : m.ready
                   ? "text-muted hover:text-ink"
-                  : "cursor-not-allowed text-muted/40"
+                  : "cursor-not-allowed text-muted/35"
             }`}
           >
             {m.label}
@@ -53,11 +59,11 @@ export default function MapLayerSelector({
         type="button"
         aria-pressed={showPrices}
         onClick={onTogglePrices}
-        className={`rounded-sm border border-panel-border bg-panel/90 px-3 py-2 text-left text-xs uppercase tracking-wider shadow-float backdrop-blur-md transition-colors ${
+        className={`min-h-[36px] border border-panel-border bg-panel/90 px-3 py-2 text-left text-[11px] uppercase tracking-[0.08em] shadow-float backdrop-blur-md transition-colors ${
           showPrices ? "text-gold" : "text-muted hover:text-ink"
         }`}
       >
-        {showPrices ? "Prices on" : "Show prices"}
+        {showPrices ? "Hide prices" : "Show prices"}
       </button>
     </div>
   );

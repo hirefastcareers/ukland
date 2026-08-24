@@ -1,39 +1,51 @@
 "use client";
 
+import { formatPounds } from "@/lib/map";
+
 type Props = {
   claimed: number;
   totalValuePence: number;
 };
 
 export default function MapLegend({ claimed, totalValuePence }: Props) {
-  const value = (totalValuePence / 100).toLocaleString("en-GB", {
-    maximumFractionDigits: 0,
-  });
-
   return (
-    <div className="rounded-sm border border-panel-border bg-panel/90 px-3 py-2 shadow-float backdrop-blur-md">
-      <div className="flex items-center gap-4 text-xs">
+    <div className="border border-panel-border bg-panel/90 px-3 py-2 shadow-float backdrop-blur-md">
+      <div className="flex items-center gap-3.5 text-[12px]">
         <div>
-          <div className="text-[10px] uppercase tracking-[0.12em] text-muted">Claimed</div>
-          <div className="font-mono text-ink">{claimed.toLocaleString("en-GB")}</div>
+          <div className="text-[10px] uppercase tracking-[0.12em] text-muted">
+            Owned
+          </div>
+          <div className="mt-0.5 text-ink">{claimed.toLocaleString("en-GB")}</div>
         </div>
-        <div className="h-6 w-px bg-panel-border" />
+        <div className="h-7 w-px bg-panel-border" aria-hidden />
         <div>
-          <div className="text-[10px] uppercase tracking-[0.12em] text-muted">Total value</div>
-          <div className="font-mono text-gold">£{value}</div>
+          <div className="text-[10px] uppercase tracking-[0.12em] text-muted">
+            Market value
+          </div>
+          <div className="mt-0.5 text-gold">
+            {formatPounds(totalValuePence)}
+          </div>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted">
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-[1px] bg-land ring-1 ring-panel-border" />
+          <span
+            className="inline-block h-2 w-2 ring-1 ring-panel-border"
+            style={{ background: "#1A2332" }}
+            aria-hidden
+          />
           Available
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-[1px] bg-gold" />
-          Owned
+          <span className="inline-block h-2 w-2 bg-gold" aria-hidden />
+          Owned land
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 rounded-[1px] bg-cyan" />
+          <span
+            className="inline-block h-2 w-2 rounded-full"
+            style={{ background: "#9EB0C4" }}
+            aria-hidden
+          />
           City
         </span>
       </div>

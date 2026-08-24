@@ -5,14 +5,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ocean: "#0A0E17",
-        land: "#1B2536",
-        "land-hover": "#26334A",
+        ocean: "#0B1019",
+        land: "#1A2332",
+        "land-hover": "#2A384C",
         gold: "#C9A24B",
-        cyan: "#3FC6C0",
-        ink: "#EDEFF3",
+        cyan: "#5B9A94",
+        accent: "#5B9A94",
+        ink: "#E8EBF0",
         muted: "#8B94A7",
-        panel: "#111826",
+        panel: "#121A26",
         "panel-border": "#243146",
       },
       fontFamily: {

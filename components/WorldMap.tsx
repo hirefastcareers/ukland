@@ -7,18 +7,22 @@ import type { Claim, Layer } from "@/lib/types";
 import {
   MAP_COLORS,
   globalCode,
+  parseGlobalCode,
+  sourceForLayer,
   type HoverInfo,
+  type MapMode,
   type SearchHit,
   type SelectedTerritory,
 } from "@/lib/map";
 import PropertyPanel from "./PropertyPanel";
-import TerritoryTooltip from "./TerritoryTooltip";
+import TerritoryTooltip, { positionTooltip } from "./TerritoryTooltip";
 
 type Props = {
   claims: Record<string, Claim>;
   showPrices: boolean;
   highlightCode: string | null;
   flyToRequest: SearchHit | null;
+  mapMode: MapMode;
   onSearchIndex: (index: SearchHit[]) => void;
   onMapReady: (api: {
     zoomIn: () => void;
@@ -42,7 +46,7 @@ const MAJOR_COUNTRIES = [
   "AUS", "MEX", "IDN", "TUR", "SAU", "KOR", "ESP", "ARG", "ZAF", "EGY",
   "NGA", "PAK", "BGD", "PHL", "VNM", "THA", "POL", "UKR", "IRN", "IRQ",
   "COL", "PER", "CHL", "MYS", "SWE", "NOR", "FIN", "DNK", "NLD", "BEL",
-  "CHE", "AUT", "PRT", "GRC", "IRL", "NZL", "ISR", "ARE", "SGP",
+  "CHE", "AUT", "PRT", "GRC", "IRL", "NZL", "ISR", "ARE", "SGP", "GBR",
 ];
 
 export default function WorldMap({
@@ -50,6 +54,7 @@ export default function WorldMap({
   showPrices,
   highlightCode,
   flyToRequest,
+  mapMode,
   onSearchIndex,
   onMapReady,
 }: Props) {
@@ -61,7 +66,11 @@ export default function WorldMap({
   showPricesRef.current = showPrices;
   const selectedStateRef = useRef<{ source: string; id: string } | null>(null);
   const hoveredRef = useRef<{ source: string; id: string | number } | null>(null);
+  const hoverCodeRef = useRef<string | null>(null);
+  const tooltipElRef = useRef<HTMLDivElement | null>(null);
   const flySeq = useRef(0);
+  const selectFromFeatureRef = useRef<(f: MapGeoJSONFeature, layer: Layer) => void>();
+  const clearSelectionRef = useRef<() => void>();
 
   const [selected, setSelected] = useState<SelectedTerritory | null>(null);
   const [hover, setHover] = useState<HoverInfo | null>(null);
@@ -100,6 +109,13 @@ export default function WorldMap({
     }
   }, []);
 
+  const clearSelection = useCallback(() => {
+    setSelected(null);
+    setSelectedState(null);
+  }, [setSelectedState]);
+
+  clearSelectionRef.current = clearSelection;
+
   const selectFromFeature = useCallback(
     (f: MapGeoJSONFeature, layer: Layer) => {
       const p = f.properties as GeoProps;
@@ -115,10 +131,13 @@ export default function WorldMap({
         iso3: p.iso3 ?? null,
       });
       setSelectedState(code);
+      hoverCodeRef.current = null;
       setHover(null);
     },
     [setSelectedState]
   );
+
+  selectFromFeatureRef.current = selectFromFeature;
 
   const selectFromHit = useCallback(
     (hit: SearchHit) => {
@@ -132,6 +151,7 @@ export default function WorldMap({
         gdp: hit.gdp ?? null,
       });
       setSelectedState(hit.code);
+      hoverCodeRef.current = null;
       setHover(null);
     },
     [setSelectedState]
@@ -155,12 +175,13 @@ export default function WorldMap({
         ],
       },
       center: [8, 28],
-      zoom: 1.65,
-      minZoom: 1.1,
+      zoom: 1.7,
+      minZoom: 1.15,
       maxZoom: 12,
       attributionControl: false,
       pitchWithRotate: false,
       dragRotate: false,
+      fadeDuration: 180,
     });
     mapRef.current = map;
 
@@ -181,19 +202,43 @@ export default function WorldMap({
         promoteId: "code",
       });
 
-      addGrid(map);
+      addSubtleMeridians(map);
 
+      // Countries
       map.addLayer({
         id: "countries-fill",
         type: "fill",
         source: "countries",
         paint: {
-          "fill-color": MAP_COLORS.land,
-          "fill-opacity": [
+          "fill-color": [
             "case",
             ["boolean", ["feature-state", "hover"], false],
-            1,
-            0.92,
+            MAP_COLORS.landHover,
+            MAP_COLORS.land,
+          ],
+          "fill-opacity": [
+            "case",
+            ["==", ["get", "code"], "GBR"],
+            [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              4.5,
+              0.94,
+              5.8,
+              0.12,
+              7,
+              0,
+            ],
+            [
+              "interpolate",
+              ["linear"],
+              ["zoom"],
+              1,
+              0.94,
+              7,
+              0.85,
+            ],
           ],
         },
       });
@@ -208,13 +253,23 @@ export default function WorldMap({
             ["linear"],
             ["zoom"],
             1,
-            0.4,
+            0.35,
             4,
-            0.85,
+            0.75,
             7,
-            1.2,
+            1.05,
           ],
-          "line-opacity": 0.9,
+          "line-opacity": 0.85,
+        },
+      });
+      map.addLayer({
+        id: "countries-owned-line",
+        type: "line",
+        source: "countries",
+        paint: {
+          "line-color": MAP_COLORS.outlineOwned,
+          "line-width": 1.4,
+          "line-opacity": 0,
         },
       });
       map.addLayer({
@@ -222,12 +277,12 @@ export default function WorldMap({
         type: "line",
         source: "countries",
         paint: {
-          "line-color": MAP_COLORS.cyan,
-          "line-width": 1.75,
+          "line-color": MAP_COLORS.goldSoft,
+          "line-width": 1.6,
           "line-opacity": [
             "case",
             ["boolean", ["feature-state", "hover"], false],
-            1,
+            0.95,
             0,
           ],
         },
@@ -238,7 +293,7 @@ export default function WorldMap({
         source: "countries",
         paint: {
           "line-color": MAP_COLORS.gold,
-          "line-width": 2.25,
+          "line-width": 2.2,
           "line-opacity": [
             "case",
             ["boolean", ["feature-state", "selected"], false],
@@ -248,38 +303,38 @@ export default function WorldMap({
         },
       });
 
-      // Major labels at world view
       map.addLayer({
         id: "countries-label-major",
         type: "symbol",
         source: "countries",
-        minzoom: 1.3,
-        maxzoom: 4.2,
+        minzoom: 1.35,
+        maxzoom: 4.3,
         filter: ["in", ["get", "code"], ["literal", MAJOR_COUNTRIES]],
         layout: {
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 1.5, 10, 3.5, 13],
           "text-transform": "uppercase",
-          "text-letter-spacing": 0.05,
+          "text-letter-spacing": 0.06,
           "text-max-width": 10,
-          "text-padding": 8,
+          "text-padding": 10,
+          "text-optional": true,
         },
         paint: {
           "text-color": MAP_COLORS.muted,
           "text-halo-color": MAP_COLORS.ocean,
-          "text-halo-width": 1.25,
+          "text-halo-width": 1.3,
           "text-opacity": [
             "interpolate",
             ["linear"],
             ["zoom"],
-            1.3,
+            1.35,
             0,
-            1.7,
-            0.9,
-            3.8,
-            0.9,
-            4.2,
+            1.75,
+            0.88,
+            3.9,
+            0.88,
+            4.3,
             0,
           ],
         },
@@ -288,30 +343,31 @@ export default function WorldMap({
         id: "countries-label-all",
         type: "symbol",
         source: "countries",
-        minzoom: 3.5,
-        maxzoom: 6,
+        minzoom: 3.6,
+        maxzoom: 6.2,
         layout: {
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
           "text-size": 11,
-          "text-padding": 4,
+          "text-padding": 5,
           "text-max-width": 8,
+          "text-optional": true,
         },
         paint: {
           "text-color": MAP_COLORS.muted,
           "text-halo-color": MAP_COLORS.ocean,
-          "text-halo-width": 1.1,
+          "text-halo-width": 1.15,
           "text-opacity": [
             "interpolate",
             ["linear"],
             ["zoom"],
-            3.5,
+            3.6,
             0,
-            4.2,
-            0.85,
-            5.5,
-            0.85,
-            6,
+            4.3,
+            0.82,
+            5.6,
+            0.82,
+            6.2,
             0,
           ],
         },
@@ -322,22 +378,22 @@ export default function WorldMap({
         id: "uk-fill",
         type: "fill",
         source: "uk",
-        minzoom: 4.2,
+        minzoom: 4.3,
         paint: {
-          "fill-color": MAP_COLORS.land,
-          "fill-opacity": [
+          "fill-color": [
             "case",
             ["boolean", ["feature-state", "hover"], false],
-            1,
-            [
-              "interpolate",
-              ["linear"],
-              ["zoom"],
-              4.2,
-              0,
-              5,
-              0.95,
-            ],
+            MAP_COLORS.landHover,
+            MAP_COLORS.land,
+          ],
+          "fill-opacity": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            4.3,
+            0,
+            5.1,
+            0.96,
           ],
         },
       });
@@ -345,29 +401,40 @@ export default function WorldMap({
         id: "uk-outline",
         type: "line",
         source: "uk",
-        minzoom: 4.2,
+        minzoom: 4.3,
         paint: {
           "line-color": MAP_COLORS.outlineStrong,
-          "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.45, 8, 0.95],
+          "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.4, 8, 0.9],
           "line-opacity": [
             "interpolate",
             ["linear"],
             ["zoom"],
-            4.2,
+            4.3,
             0,
-            5.2,
-            0.9,
+            5.3,
+            0.88,
           ],
+        },
+      });
+      map.addLayer({
+        id: "uk-owned-line",
+        type: "line",
+        source: "uk",
+        minzoom: 4.3,
+        paint: {
+          "line-color": MAP_COLORS.outlineOwned,
+          "line-width": 1.5,
+          "line-opacity": 0,
         },
       });
       map.addLayer({
         id: "uk-hover-line",
         type: "line",
         source: "uk",
-        minzoom: 4.2,
+        minzoom: 4.3,
         paint: {
-          "line-color": MAP_COLORS.cyan,
-          "line-width": 1.9,
+          "line-color": MAP_COLORS.goldSoft,
+          "line-width": 1.75,
           "line-opacity": [
             "case",
             ["boolean", ["feature-state", "hover"], false],
@@ -380,10 +447,10 @@ export default function WorldMap({
         id: "uk-selected",
         type: "line",
         source: "uk",
-        minzoom: 4.2,
+        minzoom: 4.3,
         paint: {
           "line-color": MAP_COLORS.gold,
-          "line-width": 2.4,
+          "line-width": 2.35,
           "line-opacity": [
             "case",
             ["boolean", ["feature-state", "selected"], false],
@@ -396,25 +463,26 @@ export default function WorldMap({
         id: "uk-label",
         type: "symbol",
         source: "uk",
-        minzoom: 6.4,
+        minzoom: 6.5,
         layout: {
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
           "text-size": ["interpolate", ["linear"], ["zoom"], 6.5, 10, 9, 12],
-          "text-padding": 6,
+          "text-padding": 8,
           "text-max-width": 8,
+          "text-optional": true,
         },
         paint: {
           "text-color": MAP_COLORS.ink,
           "text-halo-color": MAP_COLORS.ocean,
-          "text-halo-width": 1.1,
+          "text-halo-width": 1.15,
           "text-opacity": [
             "interpolate",
             ["linear"],
             ["zoom"],
-            6.4,
+            6.5,
             0,
-            7,
+            7.1,
             0.9,
           ],
         },
@@ -423,7 +491,7 @@ export default function WorldMap({
         id: "uk-price",
         type: "symbol",
         source: "uk",
-        minzoom: 7.5,
+        minzoom: 7.6,
         layout: {
           "text-field": [
             "concat",
@@ -432,7 +500,7 @@ export default function WorldMap({
           ],
           "text-font": ["Open Sans Regular"],
           "text-size": 10,
-          "text-offset": [0, 1.15],
+          "text-offset": [0, 1.2],
           "text-padding": 4,
           visibility: "none",
         },
@@ -440,7 +508,7 @@ export default function WorldMap({
           "text-color": MAP_COLORS.gold,
           "text-halo-color": MAP_COLORS.ocean,
           "text-halo-width": 1,
-          "text-opacity": 0.85,
+          "text-opacity": 0.8,
         },
       });
 
@@ -449,7 +517,7 @@ export default function WorldMap({
         id: "cities-dot",
         type: "circle",
         source: "cities",
-        minzoom: 2.8,
+        minzoom: 2.9,
         paint: {
           "circle-radius": [
             "interpolate",
@@ -459,28 +527,35 @@ export default function WorldMap({
             [
               "case",
               [">=", ["get", "population"], 5_000_000],
-              3.2,
+              3,
               [">=", ["get", "population"], 1_000_000],
-              2.2,
-              1.4,
+              2.1,
+              1.3,
             ],
             7,
             [
               "case",
               [">=", ["get", "population"], 5_000_000],
-              7,
+              6.5,
               [">=", ["get", "population"], 1_000_000],
-              5.5,
-              4,
+              5,
+              3.6,
             ],
             10,
-            8,
+            7.5,
           ],
-          "circle-color": MAP_COLORS.cityUnclaimed,
+          "circle-color": [
+            "case",
+            ["boolean", ["feature-state", "hover"], false],
+            MAP_COLORS.cityHover,
+            MAP_COLORS.cityUnclaimed,
+          ],
           "circle-stroke-color": MAP_COLORS.ocean,
           "circle-stroke-width": [
             "case",
             ["boolean", ["feature-state", "hover"], false],
+            2,
+            ["boolean", ["feature-state", "selected"], false],
             2,
             1,
           ],
@@ -488,26 +563,19 @@ export default function WorldMap({
             "interpolate",
             ["linear"],
             ["zoom"],
-            2.8,
+            2.9,
             0,
-            3.4,
-            0.95,
+            3.5,
+            0.92,
           ],
         },
       });
-      // Progressive city density via filter layers would need zoom expressions;
-      // use opacity + size hierarchy instead and hide tiny cities via filter on pop at low zoom.
-      map.setFilter("cities-dot", [
-        "any",
-        [">=", ["get", "population"], 1_000_000],
-        [">=", ["zoom"], 5],
-      ]);
 
       map.addLayer({
         id: "cities-label",
         type: "symbol",
         source: "cities",
-        minzoom: 4.2,
+        minzoom: 4.3,
         filter: [">=", ["get", "population"], 800_000],
         layout: {
           "text-field": ["get", "name"],
@@ -515,7 +583,7 @@ export default function WorldMap({
           "text-size": ["interpolate", ["linear"], ["zoom"], 4.5, 10, 8, 13],
           "text-offset": [0, 1.15],
           "text-anchor": "top",
-          "text-padding": 4,
+          "text-padding": 5,
           "text-optional": true,
         },
         paint: {
@@ -526,7 +594,7 @@ export default function WorldMap({
             "interpolate",
             ["linear"],
             ["zoom"],
-            4.2,
+            4.3,
             0,
             5,
             0.9,
@@ -537,14 +605,14 @@ export default function WorldMap({
         id: "cities-label-all",
         type: "symbol",
         source: "cities",
-        minzoom: 7.2,
+        minzoom: 7.4,
         layout: {
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular"],
           "text-size": 11,
           "text-offset": [0, 1.15],
           "text-anchor": "top",
-          "text-padding": 3,
+          "text-padding": 4,
           "text-optional": true,
         },
         paint: {
@@ -555,10 +623,10 @@ export default function WorldMap({
             "interpolate",
             ["linear"],
             ["zoom"],
-            7.2,
+            7.4,
             0,
-            7.8,
-            0.9,
+            8,
+            0.88,
           ],
         },
       });
@@ -566,7 +634,7 @@ export default function WorldMap({
         id: "cities-price",
         type: "symbol",
         source: "cities",
-        minzoom: 8,
+        minzoom: 8.2,
         layout: {
           "text-field": [
             "concat",
@@ -586,12 +654,15 @@ export default function WorldMap({
         },
       });
 
-      // Progressive city visibility on zoom
+      let cityFilterBucket = -1;
       const updateCityFilter = () => {
         const z = map.getZoom();
-        if (z < 4.5) {
+        const bucket = z < 4.5 ? 0 : z < 6.5 ? 1 : 2;
+        if (bucket === cityFilterBucket) return;
+        cityFilterBucket = bucket;
+        if (bucket === 0) {
           map.setFilter("cities-dot", [">=", ["get", "population"], 1_000_000]);
-        } else if (z < 6.5) {
+        } else if (bucket === 1) {
           map.setFilter("cities-dot", [">=", ["get", "population"], 400_000]);
         } else {
           map.setFilter("cities-dot", null);
@@ -606,10 +677,10 @@ export default function WorldMap({
       applyPriceVisibility(map, showPricesRef.current);
 
       onMapReady({
-        zoomIn: () => map.zoomIn({ duration: 280 }),
-        zoomOut: () => map.zoomOut({ duration: 280 }),
+        zoomIn: () => map.zoomIn({ duration: 220 }),
+        zoomOut: () => map.zoomOut({ duration: 220 }),
         reset: () =>
-          map.easeTo({ center: [8, 28], zoom: 1.65, duration: 800 }),
+          map.easeTo({ center: [8, 28], zoom: 1.7, duration: 700 }),
       });
     });
 
@@ -623,7 +694,10 @@ export default function WorldMap({
           }
           hoveredRef.current = null;
         }
-        setHover(null);
+        if (hoverCodeRef.current !== null) {
+          hoverCodeRef.current = null;
+          setHover(null);
+        }
         m.getCanvas().style.cursor = "";
       };
 
@@ -635,6 +709,9 @@ export default function WorldMap({
       ) => {
         const id = feature.id ?? (feature.properties as GeoProps).code;
         if (id == null) return;
+        const p = feature.properties as GeoProps;
+        const code = globalCode(layer, p.code);
+
         if (
           hoveredRef.current &&
           (hoveredRef.current.source !== source || hoveredRef.current.id !== id)
@@ -652,9 +729,18 @@ export default function WorldMap({
           /* ignore */
         }
         m.getCanvas().style.cursor = "pointer";
-        const p = feature.properties as GeoProps;
+
+        // Position without React when same territory
+        if (hoverCodeRef.current === code) {
+          if (tooltipElRef.current) {
+            positionTooltip(tooltipElRef.current, point.x, point.y);
+          }
+          return;
+        }
+
+        hoverCodeRef.current = code;
         setHover({
-          code: globalCode(layer, p.code),
+          code,
           layer,
           name: p.name,
           basePrice: p.price_pence,
@@ -672,7 +758,6 @@ export default function WorldMap({
           clearHover();
           return;
         }
-        // Priority: city > uk district > country
         const city = hits.find((f) => f.layer.id === "cities-dot");
         if (city) {
           setHoverFeature("cities", city, "city", e.point);
@@ -696,19 +781,22 @@ export default function WorldMap({
           (id) => m.getLayer(id)
         );
         const hits = m.queryRenderedFeatures(e.point, { layers });
-        if (!hits.length) return;
+        if (!hits.length) {
+          clearSelectionRef.current?.();
+          return;
+        }
         const city = hits.find((f) => f.layer.id === "cities-dot");
         if (city) {
-          selectFromFeature(city, "city");
+          selectFromFeatureRef.current?.(city, "city");
           return;
         }
         const uk = hits.find((f) => f.layer.id === "uk-fill");
         if (uk) {
-          selectFromFeature(uk, "uk_district");
+          selectFromFeatureRef.current?.(uk, "uk_district");
           return;
         }
         const country = hits.find((f) => f.layer.id === "countries-fill");
-        if (country) selectFromFeature(country, "country");
+        if (country) selectFromFeatureRef.current?.(country, "country");
       });
     }
 
@@ -736,8 +824,8 @@ export default function WorldMap({
     setSelectedState(highlightCode);
     const claim = claims[highlightCode];
     if (claim) {
-      setConfirmBanner(`${claim.name} claimed`);
-      const t = window.setTimeout(() => setConfirmBanner(null), 4200);
+      setConfirmBanner(`${claim.name} is now yours`);
+      const t = window.setTimeout(() => setConfirmBanner(null), 3800);
       return () => window.clearTimeout(t);
     }
   }, [highlightCode, claims, setSelectedState]);
@@ -752,7 +840,7 @@ export default function WorldMap({
       center: flyToRequest.center,
       zoom: flyToRequest.zoom,
       essential: true,
-      duration: 1300,
+      duration: 1000,
     });
 
     const finish = () => {
@@ -765,6 +853,13 @@ export default function WorldMap({
     };
   }, [flyToRequest, selectFromHit]);
 
+  // Dim map slightly in My Land mode (empty-state overlay lives in MapShell)
+  useEffect(() => {
+    if (!mapContainer.current) return;
+    mapContainer.current.style.opacity = mapMode === "my_land" ? "0.4" : "1";
+    mapContainer.current.style.transition = "opacity 0.25s ease";
+  }, [mapMode]);
+
   const activeClaim = selected ? claims[selected.code] : undefined;
 
   return (
@@ -772,41 +867,29 @@ export default function WorldMap({
       <div ref={mapContainer} className="absolute inset-0" />
 
       {hover && !selected && (
-        <TerritoryTooltip hover={hover} claim={claims[hover.code]} />
+        <TerritoryTooltip
+          ref={tooltipElRef}
+          hover={hover}
+          claim={claims[hover.code]}
+        />
       )}
 
       {selected && (
         <PropertyPanel
           territory={selected}
           claim={activeClaim}
-          onClose={() => {
-            setSelected(null);
-            setSelectedState(null);
-          }}
+          onClose={clearSelection}
           mobile={isMobile}
         />
       )}
 
       {confirmBanner && (
-        <div className="pointer-events-none absolute left-1/2 top-20 z-40 -translate-x-1/2 rounded-sm border border-gold/40 bg-panel/95 px-4 py-2 text-sm text-gold shadow-float animate-fade-in">
+        <div className="pointer-events-none absolute left-1/2 top-[5.5rem] z-40 -translate-x-1/2 border border-gold/35 bg-panel/95 px-4 py-2.5 text-sm text-gold shadow-float animate-fade-in">
           {confirmBanner}
         </div>
       )}
     </div>
   );
-}
-
-function sourceForLayer(layer: Layer): string {
-  if (layer === "country") return "countries";
-  if (layer === "uk_district") return "uk";
-  return "cities";
-}
-
-function parseGlobalCode(code: string): { layer: Layer; local: string } | null {
-  if (code.startsWith("co:")) return { layer: "country", local: code.slice(3) };
-  if (code.startsWith("uk:")) return { layer: "uk_district", local: code.slice(3) };
-  if (code.startsWith("ci:")) return { layer: "city", local: code.slice(3) };
-  return null;
 }
 
 function applyPriceVisibility(map: MLMap, show: boolean) {
@@ -818,33 +901,48 @@ function applyPriceVisibility(map: MLMap, show: boolean) {
 }
 
 function repaintClaims(map: MLMap, claims: Record<string, Claim>) {
-  const configs: {
+  const fillConfigs: {
     layerId: string;
     prefix: string;
-    fallback: string;
+    fallback: unknown;
     paintProp: "fill-color" | "circle-color";
   }[] = [
     {
       layerId: "countries-fill",
       prefix: "co:",
-      fallback: MAP_COLORS.land,
+      fallback: [
+        "case",
+        ["boolean", ["feature-state", "hover"], false],
+        MAP_COLORS.landHover,
+        MAP_COLORS.land,
+      ],
       paintProp: "fill-color",
     },
     {
       layerId: "uk-fill",
       prefix: "uk:",
-      fallback: MAP_COLORS.land,
+      fallback: [
+        "case",
+        ["boolean", ["feature-state", "hover"], false],
+        MAP_COLORS.landHover,
+        MAP_COLORS.land,
+      ],
       paintProp: "fill-color",
     },
     {
       layerId: "cities-dot",
       prefix: "ci:",
-      fallback: MAP_COLORS.cityUnclaimed,
+      fallback: [
+        "case",
+        ["boolean", ["feature-state", "hover"], false],
+        MAP_COLORS.cityHover,
+        MAP_COLORS.cityUnclaimed,
+      ],
       paintProp: "circle-color",
     },
   ];
 
-  configs.forEach(({ layerId, prefix, fallback, paintProp }) => {
+  fillConfigs.forEach(({ layerId, prefix, fallback, paintProp }) => {
     if (!map.getLayer(layerId)) return;
     const matchExpr: unknown[] = ["match", ["get", "code"]];
     let any = false;
@@ -854,56 +952,86 @@ function repaintClaims(map: MLMap, claims: Record<string, Claim>) {
         any = true;
       }
     });
-    matchExpr.push(fallback);
-    map.setPaintProperty(layerId, paintProp, any ? matchExpr : fallback);
+    if (any) {
+      matchExpr.push(fallback);
+      // Wrap so hover still lightens claimed polygons slightly via outline only;
+      // claimed fill stays owner colour for instant recognition.
+      map.setPaintProperty(layerId, paintProp, matchExpr);
+    } else {
+      map.setPaintProperty(layerId, paintProp, fallback);
+    }
+  });
+
+  // Gold ownership outline for claimed polygons (not cities)
+  (
+    [
+      ["countries-owned-line", "co:"],
+      ["uk-owned-line", "uk:"],
+    ] as const
+  ).forEach(([layerId, prefix]) => {
+    if (!map.getLayer(layerId)) return;
+    const codes = Object.values(claims)
+      .filter((c) => c.code.startsWith(prefix))
+      .map((c) => c.code.slice(prefix.length));
+    if (!codes.length) {
+      map.setPaintProperty(layerId, "line-opacity", 0);
+      return;
+    }
+    map.setPaintProperty(layerId, "line-opacity", [
+      "match",
+      ["get", "code"],
+      ...codes.flatMap((code) => [code, 0.85]),
+      0,
+    ]);
   });
 }
 
-function addGrid(map: MLMap) {
+/** Soft geographic structure — not a technical grid HUD */
+function addSubtleMeridians(map: MLMap) {
   const lines: GeoJSON.Feature[] = [];
-  for (let lon = -180; lon <= 180; lon += 30) {
+  for (let lon = -150; lon <= 150; lon += 60) {
     lines.push({
       type: "Feature",
       properties: {},
       geometry: {
         type: "LineString",
         coordinates: [
-          [lon, -85],
-          [lon, 85],
+          [lon, -80],
+          [lon, 80],
         ],
       },
     });
   }
-  for (let lat = -60; lat <= 80; lat += 20) {
+  for (let lat = -40; lat <= 60; lat += 40) {
     const coords: [number, number][] = [];
-    for (let lon = -180; lon <= 180; lon += 5) coords.push([lon, lat]);
+    for (let lon = -180; lon <= 180; lon += 8) coords.push([lon, lat]);
     lines.push({
       type: "Feature",
       properties: {},
       geometry: { type: "LineString", coordinates: coords },
     });
   }
-  map.addSource("grid", {
+  map.addSource("meridians", {
     type: "geojson",
     data: { type: "FeatureCollection", features: lines },
   });
   map.addLayer({
-    id: "grid-lines",
+    id: "meridian-lines",
     type: "line",
-    source: "grid",
-    maxzoom: 5,
+    source: "meridians",
+    maxzoom: 4.5,
     paint: {
-      "line-color": "#1E2A3C",
-      "line-width": 0.5,
+      "line-color": "#182233",
+      "line-width": 0.6,
       "line-opacity": [
         "interpolate",
         ["linear"],
         ["zoom"],
         1,
-        0.35,
-        4,
-        0.12,
-        5,
+        0.4,
+        3.5,
+        0.15,
+        4.5,
         0,
       ],
     },

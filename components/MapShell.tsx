@@ -88,6 +88,7 @@ export default function MapShell() {
   );
 
   const onSearchSelect = useCallback((hit: SearchHit) => {
+    setMode("map");
     setFlyTo({ ...hit });
   }, []);
 
@@ -98,37 +99,43 @@ export default function MapShell() {
         showPrices={showPrices}
         highlightCode={highlightCode}
         flyToRequest={flyTo}
+        mapMode={mode}
         onSearchIndex={setSearchIndex}
         onMapReady={setMapApi}
       />
 
-      {/* Top bar — brand + search */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-3 p-3 sm:p-4">
-        <div className="pointer-events-auto rounded-sm border border-panel-border bg-panel/90 px-3 py-2 shadow-float backdrop-blur-md">
-          <div className="font-display text-lg font-semibold tracking-[0.08em] text-ink sm:text-xl">
-            UKLAND
+      {/* Brand + search — first-impression hierarchy */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 p-3 sm:p-5">
+        <div className="relative flex items-start gap-2 sm:gap-3">
+          <div className="pointer-events-auto shrink-0 border border-panel-border bg-panel/90 px-3.5 py-2.5 shadow-float backdrop-blur-md">
+            <div className="font-display text-xl font-semibold tracking-[0.1em] text-ink sm:text-2xl">
+              UKLAND
+            </div>
+            <div className="mt-0.5 text-[10px] uppercase tracking-[0.16em] text-gold/90">
+              Own the map
+            </div>
           </div>
-          <div className="hidden text-[10px] uppercase tracking-[0.12em] text-muted sm:block">
-            Live property market
+
+          <div className="pointer-events-auto min-w-0 flex-1 flex justify-center sm:absolute sm:left-1/2 sm:top-0 sm:w-[min(420px,46vw)] sm:-translate-x-1/2">
+            <MapSearch index={searchIndex} onSelect={onSearchSelect} />
           </div>
-        </div>
 
-        <div className="pointer-events-auto flex-1 flex justify-center px-1">
-          <MapSearch index={searchIndex} onSelect={onSearchSelect} />
-        </div>
-
-        <div className="pointer-events-auto hidden sm:block">
-          <PortfolioIndicator />
+          <div className="pointer-events-auto ml-auto hidden shrink-0 lg:block">
+            <PortfolioIndicator />
+          </div>
         </div>
       </div>
 
       {/* Left controls */}
-      <div className="pointer-events-none absolute left-3 top-24 z-20 flex flex-col gap-2 sm:left-4 sm:top-28">
+      <div className="pointer-events-none absolute left-3 top-[4.75rem] z-20 flex flex-col gap-2 sm:left-5 sm:top-[5.5rem]">
         <div className="pointer-events-auto">
           <MapControls
             onZoomIn={() => mapApi?.zoomIn()}
             onZoomOut={() => mapApi?.zoomOut()}
-            onReset={() => mapApi?.reset()}
+            onReset={() => {
+              setMode("map");
+              mapApi?.reset();
+            }}
           />
         </div>
         <div className="pointer-events-auto hidden sm:block">
@@ -141,21 +148,18 @@ export default function MapShell() {
         </div>
       </div>
 
-      {/* Bottom chrome */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 p-3 sm:p-4">
-        <div className="pointer-events-auto">
+      {/* Bottom chrome — legend + live activity */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-3 p-3 sm:p-5">
+        <div className="pointer-events-auto shrink-0">
           <MapLegend claimed={claimList.length} totalValuePence={totalValue} />
         </div>
-        <div className="pointer-events-auto flex-1 flex justify-center min-w-0">
+        <div className="pointer-events-auto hidden min-w-0 flex-1 justify-center sm:flex">
           <LiveTicker claims={claimList} />
-        </div>
-        <div className="pointer-events-auto hidden md:block text-[10px] text-muted/70 max-w-[160px] text-right leading-snug">
-          Explore · Inspect · Claim
         </div>
       </div>
 
       {/* Mobile mode / prices */}
-      <div className="pointer-events-auto absolute bottom-24 right-3 z-20 sm:hidden">
+      <div className="pointer-events-auto absolute bottom-[5.5rem] right-3 z-20 sm:hidden">
         <MapLayerSelector
           mode={mode}
           onChange={setMode}
@@ -164,16 +168,38 @@ export default function MapShell() {
         />
       </div>
 
+      {/* My Land empty state — architecture ready, no fabricated portfolio */}
+      {mode === "my_land" && (
+        <div className="pointer-events-none absolute inset-0 z-[25] flex items-center justify-center p-6">
+          <div className="pointer-events-auto max-w-sm border border-panel-border bg-panel/95 px-6 py-5 text-center shadow-panel backdrop-blur-md">
+            <p className="font-display text-lg font-semibold text-ink">
+              My Land
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Sign in to see the places you own, total invested, and where to
+              expand next. Portfolio view is ready — accounts are coming soon.
+            </p>
+            <button
+              type="button"
+              onClick={() => setMode("map")}
+              className="mt-4 min-h-[40px] border border-panel-border px-4 py-2 text-[12px] uppercase tracking-[0.1em] text-gold transition-colors hover:bg-land-hover"
+            >
+              Back to map
+            </button>
+          </div>
+        </div>
+      )}
+
       {!configured && !bannerDismissed && (
-        <div className="absolute left-1/2 top-20 z-30 w-[min(420px,92vw)] -translate-x-1/2 rounded-sm border border-panel-border bg-panel px-4 py-3 text-center shadow-panel">
+        <div className="absolute left-1/2 top-[5.25rem] z-30 w-[min(400px,92vw)] -translate-x-1/2 border border-panel-border bg-panel px-4 py-3 text-center shadow-panel">
           <p className="text-sm text-ink">
-            Database not connected yet — the map works, but claims won&apos;t save.
-            Add your Supabase keys in Vercel to enable payments.
+            Database not connected yet — explore freely; claims need Supabase
+            keys to save.
           </p>
           <button
             type="button"
             onClick={() => setBannerDismissed(true)}
-            className="mt-2 text-xs text-cyan underline"
+            className="mt-2 text-xs text-gold underline"
           >
             Dismiss
           </button>

@@ -23,13 +23,29 @@ export default function MapSearch({ index, onSelect }: Props) {
     for (const hit of index) {
       const name = hit.name.toLowerCase();
       if (!name.includes(q)) continue;
-      let score = name.startsWith(q) ? 0 : 10;
-      if (hit.layer === "city") score += 1;
-      else if (hit.layer === "uk_district") score += 2;
+      let score = 0;
+      if (name === q) score += 0;
+      else if (name.startsWith(q)) score += 2;
+      else if (name.split(/\s+/).some((w) => w.startsWith(q))) score += 4;
+      else score += 12;
+
+      // Prefer cities for hometown discovery, then districts, then countries
+      if (hit.layer === "city") score += 0;
+      else if (hit.layer === "uk_district") score += 1;
       else score += 3;
+
+      // Larger places first when names collide (London UK vs London Canada)
+      const pop = hit.population ?? hit.gdp ?? 0;
+      score += pop > 0 ? Math.max(0, 8 - Math.log10(pop + 1)) : 6;
+
       scored.push({ hit, score });
     }
-    scored.sort((a, b) => a.score - b.score || a.hit.name.localeCompare(b.hit.name));
+    scored.sort(
+      (a, b) =>
+        a.score - b.score ||
+        (b.hit.population ?? 0) - (a.hit.population ?? 0) ||
+        a.hit.name.localeCompare(b.hit.name)
+    );
     return scored.slice(0, 8).map((s) => s.hit);
   }, [index, query]);
 
@@ -63,21 +79,26 @@ export default function MapSearch({ index, onSelect }: Props) {
   }
 
   return (
-    <div className="relative w-full max-w-[420px]">
+    <div className="relative w-full max-w-[min(420px,100%)]">
       <label htmlFor="map-search" className="sr-only">
         Search countries, cities and towns
       </label>
-      <div className="flex items-center gap-2 rounded-sm border border-panel-border bg-panel/90 px-3 py-2.5 shadow-float backdrop-blur-md">
+      <div className="flex min-h-[44px] items-center gap-2 border border-panel-border bg-panel/90 px-3 py-2 shadow-float backdrop-blur-md">
         <svg
           aria-hidden
           width="16"
           height="16"
           viewBox="0 0 24 24"
           fill="none"
-          className="shrink-0 text-cyan"
+          className="shrink-0 text-gold"
         >
           <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.75" />
-          <path d="M20 20l-3.5-3.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+          <path
+            d="M20 20l-3.5-3.5"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+          />
         </svg>
         <input
           ref={inputRef}
@@ -86,7 +107,9 @@ export default function MapSearch({ index, onSelect }: Props) {
           aria-expanded={open && results.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && results[active] ? `${listId}-${active}` : undefined}
+          aria-activedescendant={
+            open && results[active] ? `${listId}-${active}` : undefined
+          }
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -94,19 +117,18 @@ export default function MapSearch({ index, onSelect }: Props) {
           }}
           onFocus={() => setOpen(true)}
           onBlur={() => {
-            // Delay so click on result registers
             setTimeout(() => setOpen(false), 150);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Search countries, cities & towns…"
-          className="w-full bg-transparent text-sm text-ink placeholder:text-muted/70 focus:outline-none"
+          placeholder="Find a place to buy…"
+          className="w-full bg-transparent text-sm text-ink placeholder:text-muted/65 focus:outline-none"
           autoComplete="off"
         />
         {query && (
           <button
             type="button"
             aria-label="Clear search"
-            className="text-muted hover:text-ink text-sm"
+            className="flex h-8 w-8 items-center justify-center text-muted hover:text-ink"
             onClick={() => {
               setQuery("");
               inputRef.current?.focus();
@@ -121,13 +143,18 @@ export default function MapSearch({ index, onSelect }: Props) {
         <ul
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-sm border border-panel-border bg-panel shadow-panel animate-fade-in"
+          className="absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-[min(320px,50vh)] overflow-y-auto border border-panel-border bg-panel shadow-panel animate-fade-in"
         >
           {results.map((hit, i) => (
-            <li key={hit.code} role="option" aria-selected={i === active} id={`${listId}-${i}`}>
+            <li
+              key={hit.code}
+              role="option"
+              aria-selected={i === active}
+              id={`${listId}-${i}`}
+            >
               <button
                 type="button"
-                className={`flex w-full items-baseline justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors ${
+                className={`flex w-full items-baseline justify-between gap-3 px-3 py-3 text-left text-sm transition-colors ${
                   i === active ? "bg-land-hover" : "hover:bg-land-hover/70"
                 }`}
                 onMouseDown={(e) => e.preventDefault()}
@@ -135,9 +162,11 @@ export default function MapSearch({ index, onSelect }: Props) {
                 onMouseEnter={() => setActive(i)}
               >
                 <span className="font-medium text-ink">{hit.name}</span>
-                <span className="shrink-0 text-[11px] uppercase tracking-wider text-muted">
+                <span className="shrink-0 text-[11px] text-muted">
                   {layerLabel(hit.layer)}
-                  {hit.subtitle ? ` · ${hit.subtitle}` : ""}
+                  {hit.subtitle && hit.subtitle !== layerLabel(hit.layer)
+                    ? ` · ${hit.subtitle}`
+                    : ""}
                 </span>
               </button>
             </li>

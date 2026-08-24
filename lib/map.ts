@@ -1,17 +1,22 @@
 import type { Claim, Layer } from "@/lib/types";
 import { STEAL_MULTIPLIER } from "@/lib/types";
 
+/** Cartographic palette — property marketplace, not conquest HUD */
 export const MAP_COLORS = {
-  ocean: "#0A0E17",
-  land: "#1B2536",
-  landHover: "#26334A",
+  ocean: "#0B1019",
+  land: "#1A2332",
+  landHover: "#2A384C",
+  landDeep: "#141C28",
   gold: "#C9A24B",
-  cyan: "#3FC6C0",
-  ink: "#EDEFF3",
+  goldSoft: "#A8893E",
+  accent: "#5B9A94",
+  ink: "#E8EBF0",
   muted: "#8B94A7",
-  outline: "#3A4A63",
-  outlineStrong: "#5A6F8F",
-  cityUnclaimed: "#3FC6C0",
+  outline: "#3D4F66",
+  outlineStrong: "#5C7290",
+  outlineOwned: "#C9A24B",
+  cityUnclaimed: "#9EB0C4",
+  cityHover: "#E8EBF0",
 } as const;
 
 export type MapMode = "map" | "my_land" | "market";
@@ -51,7 +56,7 @@ export type SearchHit = {
 export function layerLabel(layer: Layer): string {
   if (layer === "country") return "Country";
   if (layer === "uk_district") return "UK District";
-  return "City";
+  return "City / Town";
 }
 
 export function formatPounds(pence: number): string {
@@ -91,4 +96,19 @@ export function prefixForLayer(layer: Layer): string {
 
 export function globalCode(layer: Layer, localCode: string): string {
   return `${prefixForLayer(layer)}:${localCode}`;
+}
+
+export function parseGlobalCode(
+  code: string
+): { layer: Layer; local: string } | null {
+  if (code.startsWith("co:")) return { layer: "country", local: code.slice(3) };
+  if (code.startsWith("uk:")) return { layer: "uk_district", local: code.slice(3) };
+  if (code.startsWith("ci:")) return { layer: "city", local: code.slice(3) };
+  return null;
+}
+
+export function sourceForLayer(layer: Layer): string {
+  if (layer === "country") return "countries";
+  if (layer === "uk_district") return "uk";
+  return "cities";
 }
