@@ -158,8 +158,8 @@ export default function MapShell() {
         </div>
       </div>
 
-      {/* Mobile mode / prices */}
-      <div className="pointer-events-auto absolute bottom-[5.5rem] right-3 z-20 sm:hidden">
+      {/* Mobile mode / prices — keep compact, clear of bottom sheet */}
+      <div className="pointer-events-auto absolute bottom-[5.25rem] right-3 z-20 sm:hidden">
         <MapLayerSelector
           mode={mode}
           onChange={setMode}

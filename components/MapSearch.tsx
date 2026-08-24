@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { SearchHit } from "@/lib/map";
-import { layerLabel } from "@/lib/map";
 
 type Props = {
   index: SearchHit[];
@@ -120,7 +119,7 @@ export default function MapSearch({ index, onSelect }: Props) {
             setTimeout(() => setOpen(false), 150);
           }}
           onKeyDown={onKeyDown}
-          placeholder="Find a place to buy…"
+          placeholder="Find your hometown…"
           className="w-full bg-transparent text-sm text-ink placeholder:text-muted/65 focus:outline-none"
           autoComplete="off"
         />
@@ -163,10 +162,7 @@ export default function MapSearch({ index, onSelect }: Props) {
               >
                 <span className="font-medium text-ink">{hit.name}</span>
                 <span className="shrink-0 text-[11px] text-muted">
-                  {layerLabel(hit.layer)}
-                  {hit.subtitle && hit.subtitle !== layerLabel(hit.layer)
-                    ? ` · ${hit.subtitle}`
-                    : ""}
+                  {hit.subtitle}
                 </span>
               </button>
             </li>

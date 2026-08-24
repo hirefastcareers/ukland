@@ -5,9 +5,9 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ocean: "#0B1019",
+        ocean: "#0A0E17",
         land: "#1A2332",
-        "land-hover": "#2A384C",
+        "land-hover": "#2E3F56",
         gold: "#C9A24B",
         cyan: "#5B9A94",
         accent: "#5B9A94",
@@ -46,9 +46,9 @@ const config: Config = {
       },
       animation: {
         "claim-pulse": "claim-pulse 1.2s ease-in-out 3",
-        "slide-in-right": "slide-in-right 0.28s ease-out",
-        "slide-up": "slide-up 0.28s ease-out",
-        "fade-in": "fade-in 0.2s ease-out",
+        "slide-in-right": "slide-in-right 0.24s ease-out",
+        "slide-up": "slide-up 0.24s ease-out",
+        "fade-in": "fade-in 0.18s ease-out",
       },
     },
   },

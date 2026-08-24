@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { supabaseAdmin } from "@/lib/supabase";
+import { colorForOwner } from "@/lib/map";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
@@ -34,17 +35,4 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({ received: true });
-}
-
-// Deterministic-ish color from the owner's name so the same person's
-// towns look consistent without needing a color picker in the UI.
-function colorForOwner(name: string) {
-  // Palette tuned for the dark atlas — distinct owners, readable on #1B2536 land.
-  const palette = [
-    "#C9A24B", "#3FC6C0", "#6B8F71", "#D4784A",
-    "#5B7FA6", "#A67C52", "#8B6BB0", "#C45C6A",
-  ];
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  return palette[hash % palette.length];
 }

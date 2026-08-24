@@ -3,9 +3,9 @@
 @tailwind utilities;
 
 :root {
-  --ocean: #0b1019;
+  --ocean: #0a0e17;
   --land: #1a2332;
-  --land-hover: #2a384c;
+  --land-hover: #2e3f56;
   --gold: #c9a24b;
   --accent: #5b9a94;
   --cyan: #5b9a94;
@@ -65,26 +65,6 @@ body {
   border-radius: 2px;
   background: var(--panel-border);
   margin: 0 auto 10px;
-}
-
-.ticker-track {
-  display: inline-block;
-  animation: ukland-ticker 56s linear infinite;
-}
-
-@keyframes ukland-ticker {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ticker-track {
-    animation: none;
-  }
 }
 
 .sr-only {

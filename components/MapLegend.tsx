@@ -1,6 +1,6 @@
 "use client";
 
-import { formatPounds } from "@/lib/map";
+import { formatPounds, MAP_COLORS } from "@/lib/map";
 
 type Props = {
   claimed: number;
@@ -13,7 +13,7 @@ export default function MapLegend({ claimed, totalValuePence }: Props) {
       <div className="flex items-center gap-3.5 text-[12px]">
         <div>
           <div className="text-[10px] uppercase tracking-[0.12em] text-muted">
-            Owned
+            Claimed
           </div>
           <div className="mt-0.5 text-ink">{claimed.toLocaleString("en-GB")}</div>
         </div>
@@ -31,19 +31,23 @@ export default function MapLegend({ claimed, totalValuePence }: Props) {
         <span className="inline-flex items-center gap-1.5">
           <span
             className="inline-block h-2 w-2 ring-1 ring-panel-border"
-            style={{ background: "#1A2332" }}
+            style={{ background: MAP_COLORS.land }}
             aria-hidden
           />
           Available
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2 w-2 bg-gold" aria-hidden />
-          Owned land
+          <span
+            className="inline-block h-2 w-2"
+            style={{ background: MAP_COLORS.gold }}
+            aria-hidden
+          />
+          Owned
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span
             className="inline-block h-2 w-2 rounded-full"
-            style={{ background: "#9EB0C4" }}
+            style={{ background: MAP_COLORS.cityUnclaimed }}
             aria-hidden
           />
           City

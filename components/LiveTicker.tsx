@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Claim } from "@/lib/types";
 import { formatPounds } from "@/lib/map";
 
@@ -8,40 +8,54 @@ type Props = {
   claims: Claim[];
 };
 
+/** Compact rotating live capsule — real claims only */
 export default function LiveTicker({ claims }: Props) {
   const items = useMemo(() => {
     return [...claims]
       .sort((a, b) => +new Date(b.claimed_at) - +new Date(a.claimed_at))
-      .slice(0, 10);
+      .slice(0, 12);
   }, [claims]);
+
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (items.length <= 1) return;
+    const id = window.setInterval(() => {
+      setIndex((i) => (i + 1) % items.length);
+    }, 4200);
+    return () => window.clearInterval(id);
+  }, [items.length]);
 
   if (items.length === 0) {
     return (
-      <div className="pointer-events-none max-w-[480px] truncate border border-panel-border/70 bg-panel/65 px-3 py-1.5 text-[12px] text-muted backdrop-blur-sm">
+      <div className="pointer-events-none max-w-[420px] truncate border border-panel-border/60 bg-panel/60 px-3 py-1.5 text-[12px] text-muted backdrop-blur-sm">
         Be the first to own a place on the map.
       </div>
     );
   }
 
-  const line = items
-    .map(
-      (c) =>
-        `${c.owner_name} bought ${c.name} · ${formatPounds(c.price_paid)}`
-    )
-    .join("   ·   ");
+  const c = items[index % items.length];
 
   return (
     <div
-      className="max-w-[min(480px,58vw)] overflow-hidden border border-panel-border/70 bg-panel/65 backdrop-blur-sm"
+      className="flex max-w-[min(440px,56vw)] items-center gap-2.5 border border-panel-border/60 bg-panel/70 px-3 py-1.5 backdrop-blur-sm"
       aria-live="polite"
       aria-label="Recent purchases"
     >
-      <div className="ticker-track whitespace-nowrap px-3 py-1.5 text-[11px] tracking-wide text-muted">
-        <span className="inline-block pr-16">{line}</span>
-        <span className="inline-block pr-16" aria-hidden>
-          {line}
-        </span>
-      </div>
+      <span className="flex shrink-0 items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-gold">
+        <span
+          className="inline-block h-1.5 w-1.5 rounded-full bg-gold animate-pulse"
+          aria-hidden
+        />
+        Live
+      </span>
+      <span className="min-w-0 truncate text-[12px] text-muted">
+        <span className="text-ink">{c.owner_name}</span>
+        {" claimed "}
+        <span className="text-ink">{c.name}</span>
+        {" · "}
+        <span className="text-gold">{formatPounds(c.price_paid)}</span>
+      </span>
     </div>
   );
 }

@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
           product_data: {
             name: `Claim: ${name}`,
             description: existing
-              ? `Seize ${name} from its current holder`
+              ? `Acquire ${name} from its current holder`
               : `Claim ${name} for the first time`,
           },
           unit_amount: price,
