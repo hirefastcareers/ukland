@@ -10,6 +10,7 @@ const WorldMap = dynamic(() => import("./WorldMap"), { ssr: false });
 export default function MapShell() {
   const [claims, setClaims] = useState<Record<string, Claim>>({});
   const [configured, setConfigured] = useState(true);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   useEffect(() => {
     if (
@@ -32,8 +33,6 @@ export default function MapShell() {
     }
     load();
 
-    // Live updates: when someone else claims/steals a town, repaint for
-    // everyone watching without a refresh.
     const channel = supabase
       .channel("claims-live")
       .on(
@@ -52,20 +51,24 @@ export default function MapShell() {
     };
   }, []);
 
-  if (!configured) {
-    return (
-      <div className="w-full h-full flex items-center justify-center survey-grid">
-        <div className="bg-paper border-2 border-ink p-6 max-w-md text-center shadow-[6px_6px_0_rgba(28,43,51,0.3)]">
-          <p className="font-display text-xl mb-2">Map data connected. Database not yet.</p>
-          <p className="text-sm text-ink/70">
-            Add your Supabase URL and anon key to <code>.env.local</code> to
-            start recording claims. The map itself works right now — try
-            clicking a district.
+  return (
+    <div className="relative w-full h-full">
+      <WorldMap claims={claims} />
+      {!configured && !bannerDismissed && (
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-paper border-2 border-ink px-4 py-2 shadow-[4px_4px_0_rgba(28,43,51,0.3)] max-w-md text-center z-10">
+          <p className="text-sm">
+            Database not connected yet — the map works, but claims won't
+            save. Add your Supabase keys as env vars in Vercel to enable
+            payments.
           </p>
+          <button
+            onClick={() => setBannerDismissed(true)}
+            className="text-xs text-ink/60 underline mt-1"
+          >
+            dismiss
+          </button>
         </div>
-      </div>
-    );
-  }
-
-  return <WorldMap claims={claims} />;
+      )}
+    </div>
+  );
 }
