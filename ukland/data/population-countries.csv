@@ -1,0 +1,243 @@
+code,name,population
+AFG,Afghanistan,43844000
+ALA,Aland Islands,30654
+ALB,Albania,2363314
+DZA,Algeria,47400000
+ASM,American Samoa,49710
+AND,Andorra,88306
+AGO,Angola,36170961
+AIA,Anguilla,16010
+ATG,Antigua and Barbuda,103603
+ARG,Argentina,46735004
+ARM,Armenia,3081100
+ABW,Aruba,107566
+AUS,Australia,27400013
+AUT,Austria,9200931
+AZE,Azerbaijan,10241722
+BHR,Bahrain,1594654
+BGD,Bangladesh,169828911
+BRB,Barbados,267800
+BLR,Belarus,9109280
+BEL,Belgium,11825551
+BLZ,Belize,417634
+BEN,Benin,13224860
+BMU,Bermuda,64055
+BTN,Bhutan,784043
+BOL,Bolivia,11312620
+BES,Bonaire Sint Eustatius and Saba,26552
+BIH,Bosnia and Herzegovina,3422000
+BWA,Botswana,2359609
+BRA,Brazil,213421037
+BRN,Brunei,455500
+BGR,Bulgaria,6437360
+BFA,Burkina Faso,24070553
+BDI,Burundi,12332788
+KHM,Cambodia,17577760
+CMR,Cameroon,29442327
+CAN,Canada,41548787
+CPV,Cape Verde,491233
+CYM,Cayman Islands,84738
+CAF,Central African Republic,6470307
+TCD,Chad,19340757
+CHL,Chile,20206953
+CHN,China,1408280000
+CXR,Christmas Island,1692
+CCK,Cocos (Keeling) Islands,593
+COL,Colombia,53057212
+COM,Comoros,870038
+COG,Congo,6142180
+COK,Cook Islands,15040
+CRI,Costa Rica,5309625
+HRV,Croatia,3866233
+CUB,Cuba,9748007
+CUW,Curaçao,156115
+CYP,Cyprus,966400
+CZE,Czech Republic,10876875
+COD,Democratic Republic of the Congo,112832000
+DNK,Denmark,6004342
+DJI,Djibouti,1066809
+DMA,Dominica,67408
+DOM,Dominican Republic,10771504
+ECU,Ecuador,18103660
+EGY,Egypt,107271260
+SLV,El Salvador,6029976
+GNQ,Equatorial Guinea,1668768
+ERI,Eritrea,3607000
+EST,Estonia,1369995
+SWZ,Eswatini,1235549
+ETH,Ethiopia,111652998
+FLK,Falkland Islands,3662
+FRO,Faroe Islands,55146
+FJI,Fiji Islands,900869
+FIN,Finland,5645651
+FRA,France,68688000
+GUF,French Guiana,292354
+PYF,French Polynesia,279500
+GAB,Gabon,2469296
+GEO,Georgia,3704500
+DEU,Germany,83517030
+GHA,Ghana,33742380
+GIB,Gibraltar,38000
+GRC,Greece,10400720
+GRL,Greenland,56542
+GRD,Grenada,109021
+GLP,Guadeloupe,373791
+GUM,Guam,153836
+GTM,Guatemala,18079810
+GGY,Guernsey,64781
+GIN,Guinea,14363931
+GNB,Guinea-Bissau,1781308
+GUY,Guyana,772975
+HTI,Haiti,11867032
+HND,Honduras,9892632
+HKG,Hong Kong S.A.R.,7527500
+HUN,Hungary,9539502
+ISL,Iceland,391810
+IND,India,1417492000
+IDN,Indonesia,284438782
+IRN,Iran,85961000
+IRQ,Iraq,46118793
+IRL,Ireland,5458600
+ISR,Israel,10119400
+ITA,Italy,58919230
+CIV,Ivory Coast,29389150
+JAM,Jamaica,2825544
+JPN,Japan,123300000
+JEY,Jersey,103267
+JOR,Jordan,11734000
+KAZ,Kazakhstan,20407844
+KEN,Kenya,53330978
+KIR,Kiribati,120740
+XKX,Kosovo,1585566
+KWT,Kuwait,4881254
+KGZ,Kyrgyzstan,7281800
+LAO,Laos,7647000
+LVA,Latvia,1830400
+LBN,Lebanon,5490000
+LSO,Lesotho,2116427
+LBR,Liberia,5248621
+LBY,Libya,7459000
+LIE,Liechtenstein,40900
+LTU,Lithuania,2894548
+LUX,Luxembourg,681973
+MAC,Macau S.A.R.,685900
+MDG,Madagascar,31727042
+MWI,Malawi,20734262
+MYS,Malaysia,34231700
+MDV,Maldives,515132
+MLI,Mali,22395489
+MLT,Malta,574250
+IMN,Man (Isle of),84530
+MHL,Marshall Islands,42418
+MTQ,Martinique,339897
+MRT,Mauritania,4927532
+MUS,Mauritius,1243741
+MYT,Mayotte,337011
+MEX,Mexico,130575786
+FSM,Micronesia,105564
+MDA,Moldova,2381300
+MCO,Monaco,38423
+MNG,Mongolia,3544835
+MNE,Montenegro,623327
+MSR,Montserrat,4386
+MAR,Morocco,36828330
+MOZ,Mozambique,34090466
+MMR,Myanmar,51316756
+NAM,Namibia,3022401
+NRU,Nauru,11680
+NPL,Nepal,29911840
+NLD,Netherlands,18080943
+NCL,New Caledonia,264596
+NZL,New Zealand,5324700
+NIC,Nicaragua,6803886
+NER,Niger,26312034
+NGA,Nigeria,223800000
+NIU,Niue,1681
+NFK,Norfolk Island,2188
+PRK,North Korea,25950000
+MKD,North Macedonia,1826247
+MNP,Northern Mariana Islands,47329
+NOR,Norway,5606944
+OMN,Oman,5306976
+PAK,Pakistan,241499431
+PLW,Palau,16733
+PSE,Palestinian Territory Occupied,5483450
+PAN,Panama,4064780
+PNG,Papua New Guinea,11781559
+PRY,Paraguay,6109644
+PER,Peru,34350244
+PHL,Philippines,114123600
+PCN,Pitcairn Island,35
+POL,Poland,37401000
+PRT,Portugal,10749635
+PRI,Puerto Rico,3203295
+QAT,Qatar,3173024
+REU,Reunion,896175
+ROU,Romania,19036031
+RUS,Russia,146028325
+RWA,Rwanda,14104969
+SHN,Saint Helena,5651
+KNA,Saint Kitts and Nevis,51320
+LCA,Saint Lucia,184100
+SPM,Saint Pierre and Miquelon,5819
+VCT,Saint Vincent and the Grenadines,110872
+BLM,Saint-Barthelemy,10562
+MAF,Saint-Martin (French part),31496
+WSM,Samoa,205557
+SMR,San Marino,34132
+STP,Sao Tome and Principe,209607
+SAU,Saudi Arabia,35300280
+SEN,Senegal,18593258
+SRB,Serbia,6567783
+SYC,Seychelles,122729
+SLE,Sierra Leone,9077691
+SGP,Singapore,6036900
+SXM,Sint Maarten (Dutch part),41349
+SVK,Slovakia,5413813
+SVN,Slovenia,2130638
+SLB,Solomon Islands,750325
+SOM,Somalia,19655000
+ZAF,South Africa,63100945
+KOR,South Korea,51159889
+SSD,South Sudan,15786898
+ESP,Spain,49315949
+LKA,Sri Lanka,21763170
+SDN,Sudan,51662000
+SUR,Suriname,616500
+SWE,Sweden,10596652
+CHE,Switzerland,9082848
+SYR,Syria,25620000
+TWN,Taiwan,23337936
+TJK,Tajikistan,10499000
+TZA,Tanzania,68153004
+THA,Thailand,65859640
+BHS,The Bahamas,398165
+GMB,The Gambia,2422712
+TLS,Timor-Leste,1391221
+TGO,Togo,8095498
+TKL,Tokelau,1647
+TON,Tonga,100179
+TTO,Trinidad and Tobago,1368333
+TUN,Tunisia,11972169
+TUR,Turkey,85664944
+TKM,Turkmenistan,7057841
+TCA,Turks and Caicos Islands,50894
+TUV,Tuvalu,10643
+UGA,Uganda,45905417
+UKR,Ukraine,32862000
+ARE,United Arab Emirates,10678556
+GBR,United Kingdom,68265209
+USA,United States,340110988
+URY,Uruguay,3499451
+UZB,Uzbekistan,37859698
+VUT,Vanuatu,321409
+VAT,Vatican City State (Holy See),882
+VEN,Venezuela,28517000
+VNM,Vietnam,101343800
+VGB,Virgin Islands (British),39471
+VIR,Virgin Islands (US),87146
+WLF,Wallis and Futuna Islands,11620
+ESH,Western Sahara,600904
+YEM,Yemen,32684503
+ZMB,Zambia,19693423
+ZWE,Zimbabwe,17073087

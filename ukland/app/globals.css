@@ -1,0 +1,39 @@
+@import url('https://fonts.googleapis.com/css2?family=Special+Elite&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body {
+  height: 100%;
+  background-color: #F1ECDC;
+  color: #1C2B33;
+}
+
+/* faint grid, like an OS map's kilometre squares */
+.survey-grid {
+  background-image:
+    linear-gradient(#C9C0A4 1px, transparent 1px),
+    linear-gradient(90deg, #C9C0A4 1px, transparent 1px);
+  background-size: 40px 40px;
+  background-position: -1px -1px;
+}
+
+.maplibregl-popup-content {
+  background: #F1ECDC !important;
+  border: 2px solid #1C2B33 !important;
+  border-radius: 0 !important;
+  box-shadow: 4px 4px 0 rgba(28,43,51,0.25) !important;
+  padding: 0 !important;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
+.maplibregl-popup-tip {
+  display: none !important;
+}
+
+.maplibregl-popup-close-button {
+  color: #1C2B33 !important;
+  font-size: 20px !important;
+  padding: 4px 8px !important;
+}
